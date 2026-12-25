@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<title>党员积分系统 · Supabase 连接测试</title>
+<style>
+:root{color-scheme:light;--ink:#26352f;--muted:#64736c;--green:#176647;--line:#dce6df;--bg:#f4f7f4;--gold:#8e6734;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}main{max-width:760px;margin:48px auto;padding:0 20px 48px}header{border-bottom:1px solid var(--line);padding:0 0 20px;margin-bottom:24px}h1{font-size:30px;line-height:1.3;letter-spacing:-.03em;margin:6px 0 12px}h2{font-size:20px;margin:0 0 14px}p{margin:8px 0;color:var(--muted)}small{color:var(--muted)}.eyebrow{font-size:13px;font-weight:700;color:var(--green);letter-spacing:.12em}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:24px;margin:16px 0;box-shadow:0 4px 20px #1b382407}label{display:block;font-size:14px;font-weight:650;margin:14px 0 5px}input{width:100%;font:inherit;padding:12px;border:1px solid #b7c8bd;border-radius:8px;color:var(--ink);background:#fff}input[readonly]{background:#f2f5f2}button{border:1px solid transparent;border-radius:8px;font:inherit;font-weight:650;padding:12px 16px;cursor:pointer;background:var(--green);color:white}button.secondary{background:white;border-color:#a8b8ad;color:var(--green)}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:3px solid #79bc9b;outline-offset:2px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 0}.primary{width:100%}.status{padding:12px 14px;border-radius:8px;background:#edf4ef;margin:16px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.status.bad{background:#fff0e6;color:#9b391d}.steps{list-style:none;padding:0;margin:8px 0}.steps li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e8eee9;padding:11px 0;font-size:15px}.steps li:last-child{border:0}.steps b{font-size:14px;color:var(--muted);text-align:right}.steps b.ok{color:var(--green)}.steps b.bad{color:#b13c24}.steps b.running{color:var(--gold)}.item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px}.item button{font-size:13px;padding:5px 10px}.foot{font-size:13px}.hidden{display:none}@media(max-width:500px){main{margin:22px auto;padding:0 12px 28px}h1{font-size:25px}.card{padding:16px}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="eyebrow">PARTY POINTS / 测试环境</div><h1>Supabase 连接测试</h1><p>这是正式网站域名下的独立 HTTPS 测试页。仅连接模拟数据表，不会访问真实成员、积分、腾讯云或 AI 服务。</p></header>
+<section class="card">
+<h2>测试账号</h2>
+<form id="loginForm" autocomplete="off">
+<label for="email">邮箱</label><input id="email" type="email" readonly value="party-points-test@example.com">
+<label for="password">输入你刚刚设置的测试密码</label><input id="password" type="password" autocomplete="off" required>
+<div class="actions"><button id="run" class="primary" type="submit">登录并测试</button></div>
+</form>
+<div id="summary" class="status" role="status" aria-live="polite">等待测试。请确认电脑 VPN 已关闭。</div>
+</section>
+<section class="card">
+<h2>验证结果</h2>
+<ul class="steps" id="steps">
+<li>连接及账号登录 <b id="login">待测试</b></li>
+<li>未登录访问限制 <b id="anon">待测试</b></li>
+<li>新建模拟记录 <b id="insert">待测试</b></li>
+<li>云端读取 <b id="read">待测试</b></li>
+<li>修改并重新读取 <b id="update">待测试</b></li>
+<li>删除测试记录并核实 <b id="delete">待测试</b></li>
+</ul>
+</section>
+<section class="card hidden" id="persist">
+<h2>换电脑 / 重新登录验证</h2>
+<p>保存一条模拟记录后，在另一台电脑打开此测试链接、使用同一个测试账号登录，再点击读取。出现相同记录表示确实从云端读取，而不是浏览器缓存。</p>
+<div class="actions"><button id="save" type="button">保存模拟记录</button><button class="secondary" id="load" type="button">读取云端记录</button><button class="secondary" id="logout" type="button">退出测试账号</button></div>
+<div id="records" aria-live="polite"></div>
+</section>
+<p class="foot">本页面不加载第三方脚本。测试密码和登录令牌不写入文件或本地存储；刷新后需重新登录。本页只验证连接与数据库访问，不代表正式系统的所有功能已完成迁移。</p>
+</main>
+<script>
+'use strict';
+// All configuration is in the URL fragment (not sent to GitHub Pages).
+const cfg=new URLSearchParams(location.hash.slice(1));
+const ref=cfg.get('ref')||'';
+const KEY=cfg.get('key')||'';
+const TEST_UID=cfg.get('uid')||'';
+const configOK=/^[a-z0-9]{20}$/.test(ref)&&/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(KEY)&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(TEST_UID);
+const BASE=configOK?'https://'+ref+'.supabase.co':'';
+const TABLE='/rest/v1/party_points_test_records';
+const $=id=>document.getElementById(id);
+const stages=['login','anon','insert','read','update','delete'];
+let session=null, busy=false;
+function mark(id,value,kind=''){ $(id).textContent=value; $(id).className=kind; }
+function summary(value,bad=false){ $('summary').textContent=value; $('summary').className='status'+(bad?' bad':''); }
+function setBusy(value){busy=value; for(const id of ['run','save','load','logout'])$(id).disabled=value; $('records').querySelectorAll('button').forEach(b=>b.disabled=value);}
+function fail(message){throw new Error(message);}
+async function api(path,{method='GET',body,authenticated=true,representation=false}={}){
+ const headers={apikey:KEY,Accept:'application/json'};
+ if(authenticated){if(!session)fail('请先登录测试账号');headers.Authorization='Bearer '+session.access_token;}
+ if(body!==undefined)headers['Content-Type']='application/json';
+ if(representation)headers.Prefer='return=representation';
+ const signal=AbortSignal.timeout(20000);
+ let response;
+ try{response=await fetch(BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal});}
+ catch(e){fail(e.name==='TimeoutError'||e.name==='AbortError'?'请求超时（20秒）：请检查电脑网络或项目是否暂停。':'浏览器请求未成功：可能是网络、跨域或项目状态问题。');}
+ const raw=await response.text();
+ let data=null;try{data=raw?JSON.parse(raw):null;}catch{}
+ return {ok:response.ok,status:response.status,data};
+}
+function requireOK(r){if(!r.ok){const message=r.data?.msg||r.data?.message||r.data?.error_description||r.data?.error||'请求失败';fail('HTTP '+r.status+' · '+String(message).slice(0,240));}return r.data;}
+function requireRow(rows){if(!Array.isArray(rows)||rows.length!==1||rows[0].owner_id!==TEST_UID)fail('未返回预期的模拟记录');return rows[0];}
+function filter(id){if(!/^[0-9a-f-]{36}$/i.test(id))fail('无效记录编号');return '?id=eq.'+encodeURIComponent(id);}
+async function step(id,fn){mark(id,'测试中…','running');try{const v=await fn();mark(id,'通过','ok');return v;}catch(e){mark(id,'失败','bad');throw e;}}
+async function loginAndTest(e){
+ e.preventDefault();if(busy||!configOK)return;
+ setBusy(true);session=null;$('persist').classList.add('hidden');$('records').replaceChildren();
+ stages.forEach(id=>mark(id,'待测试'));summary('正在连接 Supabase…');
+ let created=null;
+ try{
+  const pwd=$('password').value;
+  $('password').value='';
+  await step('login',async()=>{
+    const data=requireOK(await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:$('email').value,password:pwd},authenticated:false}));
+    if(!data?.access_token||data?.user?.id!==TEST_UID)fail('登录账号不是刚创建的独立测试账号');
+    session={access_token:data.access_token};
+  });
+  await step('anon',async()=>{const r=await api(TABLE+'?select=id&limit=1',{authenticated:false});if(![401,403].includes(r.status))fail('未登录请求的响应不符合预期（HTTP '+r.status+'）');});
+  await step('insert',async()=>{
+    const rows=requireOK(await api(TABLE,{method:'POST',body:{payload:{kind:'connection-test',student:'模拟成员',score:50}},representation:true}));
+    created=requireRow(rows).id;
+  });
+  await step('read',async()=>{const row=requireRow(requireOK(await api(TABLE+filter(created)+'&select=id,owner_id,payload')));if(row.payload?.score!==50)fail('读取数据不一致');});
+  await step('update',async()=>{
+    const rows=requireOK(await api(TABLE+filter(created),{method:'PATCH',body:{payload:{kind:'connection-test',student:'模拟成员',score:51},updated_at:new Date().toISOString()},representation:true}));
+    requireRow(rows);
+    const row=requireRow(requireOK(await api(TABLE+filter(created)+'&select=id,owner_id,payload')));
+    if(row.payload?.score!==51)fail('修改后读取不一致');
+  });
+  await step('delete',async()=>{
+    const rows=requireOK(await api(TABLE+filter(created),{method:'DELETE',representation:true}));
+    requireRow(rows);
+    const left=requireOK(await api(TABLE+filter(created)+'&select=id'));
+    if(!Array.isArray(left)||left.length!==0)fail('仍存在模拟记录');
+    created=null;
+  });
+  summary('全部通过！本次电脑网络下，测试账号登录、匿名访问限制及云端增删改查均正常。自动测试记录已清理。\n你可以截图此区域发给我。');
+ }catch(e){
+  let cleanup='';
+  if(created&&session){try{requireOK(await api(TABLE+filter(created),{method:'DELETE'}));cleanup=' 已尝试清理本次模拟记录。';}catch{cleanup=' 可能留有一条模拟记录，仅在测试表内。';}}
+  summary('测试未全部通过：'+e.message+cleanup,true);
+ }finally{if(session)$('persist').classList.remove('hidden');setBusy(false);}
+}
+async function loadRecords(){
+ const rows=requireOK(await api(TABLE+'?select=id,owner_id,payload,updated_at&payload->>kind=eq.cross-device-test&order=updated_at.desc&limit=50'));
+ const root=$('records');root.replaceChildren();
+ if(!Array.isArray(rows)||!rows.length){root.textContent='没有已保存的跨设备模拟记录。';return;}
+ for(const row of rows){
+  if(row.owner_id!==TEST_UID||row.payload?.kind!=='cross-device-test')continue;
+  const div=document.createElement('div');div.className='item';
+  const label=document.createElement('span');label.textContent='模拟记录 '+row.id.slice(0,8)+' · '+new Date(row.updated_at).toLocaleString('zh-CN');
+  const btn=document.createElement('button');btn.className='secondary';btn.type='button';btn.textContent='删除此条';
+  btn.addEventListener('click',()=>perform(async()=>{requireRow(requireOK(await api(TABLE+filter(row.id),{method:'DELETE',representation:true})));await loadRecords();}));
+  div.append(label,btn);root.append(div);
+ }
+}
+async function perform(fn){if(busy||!session)return;setBusy(true);try{await fn();}catch(e){$('records').textContent='操作失败：'+e.message;}finally{setBusy(false);}}
+$('loginForm').addEventListener('submit',loginAndTest);
+if(!configOK){$('run').disabled=true;$('password').disabled=true;summary('缺少有效测试配置，请通过管理员提供的完整测试链接打开。',true);}
+else {summary('测试目标：'+BASE+'\n确认电脑未开启 VPN 后，输入测试密码。');}
+$('save').addEventListener('click',()=>perform(async()=>{requireRow(requireOK(await api(TABLE,{method:'POST',body:{payload:{kind:'cross-device-test',student:'跨设备模拟记录',score:88}},representation:true})));await loadRecords();}));
+$('load').addEventListener('click',()=>perform(loadRecords));
+$('logout').addEventListener('click',()=>perform(async()=>{try{requireOK(await api('/auth/v1/logout?scope=local',{method:'POST'}));}finally{session=null;$('persist').classList.add('hidden');$('records').replaceChildren();stages.forEach(id=>mark(id,'待测试'));summary('已退出本地测试页面，请重新输入密码。');}}));
+</script>
+</body>
+</html>
