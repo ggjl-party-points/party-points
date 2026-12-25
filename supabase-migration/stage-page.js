@@ -12,7 +12,7 @@ el('login').addEventListener('submit',async e=>{
  e.preventDefault();if(!adapter||busy)return;busy=true;loggedIn=false;configured=false;controls();
  entries.forEach(([key])=>report(key,'未验证'));el('status').textContent='正在验证云端同步…';el('aiResult').textContent='';
  let password=el('password').value;el('password').value='';
- try{const r=await PartyPointsStageFlow.verify(adapter,CloudSync,el('email').value,password);
+ try{const r=await PartyPointsStageFlow.verify(adapter,CloudSync,el('email').value,password,report);
  loggedIn=true;el('status').textContent='全部加密同步步骤通过。云端模拟积分：'+r.score+'，版本：'+r.revision+'。'+(r.wasExisting?'已读取到上次保存的记录。':'首次建立模拟记录。');}
  catch(e){try{await adapter.auth().signOut();}catch(_){}el('status').textContent='验证未完成：'+(e.message||'未知错误');}
  finally{password='';busy=false;controls();}
