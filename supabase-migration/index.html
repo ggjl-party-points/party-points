@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none';">
+<title>积分系统 · 加密同步验证</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#20352d;font:15px/1.6 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:30px 16px}h1{font-size:26px;margin:0 0 8px}p{margin:8px 0}.card{background:#fff;border:1px solid #dfe7df;border-radius:15px;margin:16px 0;padding:22px}.note{background:#eaf3ed;padding:12px 15px;border-radius:9px;color:#285d43}label{display:block;font-weight:600;margin:14px 0 4px}input{width:100%;font:inherit;padding:10px 12px;border:1px solid #c8d3ca;border-radius:8px}button{font:inherit;font-weight:600;cursor:pointer;background:#176247;color:#fff;border:0;border-radius:8px;padding:11px 16px;margin:14px 8px 0 0}button.secondary{color:#176247;background:#e9f1eb}button:disabled{opacity:.48;cursor:not-allowed}h2{font-size:19px;margin:0 0 10px}.row{border-bottom:1px solid #e7ebe6;padding:12px 0;display:flex;gap:12px;justify-content:space-between}.row:last-child{border:0}.desc{font-size:13px;color:#677a6d}.state{white-space:nowrap;color:#68746c}.pass{color:#18643e;font-weight:700}#status{white-space:pre-wrap;overflow-wrap:anywhere}#aiResult{white-space:pre-wrap;overflow-wrap:anywhere;color:#335749;font-size:14px}
+</style></head><body><main>
+<h1>积分系统 · 加密同步验证</h1>
+<p>独立测试环境，不读取或修改正式系统、浏览器中的成员资料及积分。</p>
+<div class="card">
+<h2>登录测试账号</h2>
+<div class="note">本测试仅包含一个虚构成员、50/51 分。密码只用于测试登录及本地加密，页面不保存密码。</div>
+<form id="login"><label for="email">测试邮箱</label><input id="email" type="email" value="party-points-test@example.com" autocomplete="username" required>
+<label for="password">测试密码</label><input id="password" type="password" autocomplete="current-password" required>
+<button id="run" type="submit">开始加密同步验证</button><button id="logout" class="secondary" type="button" disabled>退出测试账号</button></form>
+<p id="status" role="status" aria-live="polite">等待登录。</p>
+</div>
+<div class="card"><h2>验证结果</h2>
+<div id="rows"></div>
+</div>
+<div class="card"><h2>AI 后台验证</h2><p>只测试预设的虚构活动，不发送真实成员材料。模拟接口测试不调用 DeepSeek；真实模型测试可能产生接口费用。</p>
+<button type="button" id="checkAI" class="secondary" disabled>检查后台</button><button type="button" id="mockAI" class="secondary" disabled>运行模拟分析</button><button id="realAI" type="button" disabled>调用 DeepSeek 测试</button><div id="aiResult" role="status"></div>
+</div>
+</main><script src="../cloud-sync.js"></script><script src="stage-adapter.js"></script><script src="stage-flow.js"></script><script src="stage-page.js"></script></body></html>
