@@ -73,3 +73,35 @@ test('encrypted synthetic state roundtrip, duplicate prevention and CAS conflict
  await assert.rejects(ca.where({key:start.key}).update({}),{code:'CLOUD_CONFLICT'});
  await a.auth().signOut();await assert.rejects(ca.where({key:start.key}).get(),{code:'AUTH_REQUIRED'});
 });
+test('page flow verifies password-derived encryption and subsequent simulated login',async()=>{
+ const flow=require('../supabase-migration/stage-flow.js'),m=mock(),reports=[];
+ if(!globalThis.crypto)Object.defineProperty(globalThis,'crypto',{value:webcrypto,configurable:true});
+ const a=adapter.create({...config,fetch:m.fetch}),b=adapter.create({...config,fetch:m.fetch});
+ const result=await flow.verify(a,CloudSync,'party-points-test@example.com','mocked-pass',(k,s,d)=>reports.push([k,s,d]));
+ assert.equal(result.wasExisting,false);assert.equal(result.score,51);assert.equal(result.revision,2);
+ assert.equal(reports.length,5);assert.ok(reports.every(r=>r[1]==='通过'));
+ const next=await flow.verify(b,CloudSync,'party-points-test@example.com','mocked-pass');
+ assert.equal(next.wasExisting,true);assert.equal(next.revision,3);assert.equal(next.score,50);
+ assert.ok(!JSON.stringify(m.record).includes('模拟成员'));
+ await assert.rejects(flow.verify(a,CloudSync,'party-points-test@example.com','wrong-password'));
+ assert.equal(m.record.revision,3);
+});
+test('Edge Function checks origin, identity, fixed inputs and mock classification without model calls',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ let server,modelCalls=0,uid=UID;
+ const code=fs.readFileSync(require('node:path').join(__dirname,'../supabase-migration/ai-stage.ts'),'utf8');
+ const env={STAGE_TEST_UID:UID,SUPABASE_URL:config.url.slice(0,-1)};
+ const ctx={Deno:{env:{get:k=>env[k]},serve:fn=>server=fn},Request,Response,Headers,AbortSignal,fetch:async url=>{
+ if(url.includes('/auth/v1/user'))return new Response(JSON.stringify({id:uid}));
+ modelCalls++;throw Error('Unexpected model call');
+ },Date,JSON,Set,Map,Math,Number,Array,String};
+ vm.createContext(ctx);vm.runInContext(code,ctx);
+ const request=(body,origin='https://ggjl-party-points.github.io')=>server(new Request('https://example.invalid',{method:'POST',headers:{Origin:origin,Authorization:'Bearer mock',apikey:'sb_publishable_mock'},body:JSON.stringify(body)}));
+ assert.equal((await request({action:'status'},'https://other.invalid')).status,403);
+ uid='wrong';assert.equal((await request({action:'status'})).status,403);uid=UID;
+ assert.equal((await request({action:'mock-test',items:['real records not accepted']})).status,400);
+ const status=await (await request({action:'status'})).json();assert.equal(status.configured,false);
+ const mock=await (await request({action:'mock-test'})).json();assert.equal(mock.ok,true);assert.equal(mock.matches,true);
+ assert.equal((await (await request({action:'synthetic-test'})).json()).code,'NOT_CONFIGURED');
+ assert.equal(modelCalls,0);
+});
