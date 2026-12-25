@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<base href="../../">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>党员发展积分管理系统 · 国际交流学院</title>
+<script src="xlsx.full.min.js"></script>
+<link rel="stylesheet" href="style.css?v=review-summary-40">
+<link rel="stylesheet" href="responsive.css?v=responsive-41">
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-brand"><span class="college-emblem"><img src="assets/college-emblem.jpg" alt="广州航海学院国际交流学院院徽" width="44" height="44"></span><h1>党员发展积分管理系统 <span class="tag">国际交流学院</span></h1></div>
+  <div class="topbar-actions">
+    <span id="cloudSaveState" title="请以此处状态确认云端是否保存成功" aria-describedby="workspaceSaveGuide" class="cloud-save-state" role="status" aria-live="polite">等待登录</span>
+    <button type="button" class="topbar-unc hide" id="globalUncBadge" title="点击查看不确定项">待处理 0 项</button>
+    <button type="button" id="scoringRulesLink" class="btn btn-o" aria-haspopup="dialog" aria-controls="scoringRulesDialog">评分细则</button>
+    <button type="button" id="adminManualLink" class="btn btn-o admin-manual-link" aria-haspopup="dialog" aria-controls="adminManualDialog">操作手册</button>
+    <button class="btn btn-o" id="btnWorkflow">发展名单</button>
+    <button class="btn btn-o" id="btnExport">📤 导出汇总</button>
+    <span class="export-hint hide" id="exportHint"></span>
+    <button class="btn btn-p" id="btnSaveAll" title="手动提交保存或在普通保存失败后重试；是否成功以顶部云端状态为准">💾 保存</button>
+    <div class="topbar-more">
+      <button type="button" class="btn btn-o" id="btnMore">⋮ 更多</button>
+      <div class="topbar-more-menu" id="topbarMoreMenu">
+        <div class="topbar-menu-college">国际交流学院</div>
+        <button type="button" class="btn" id="testAiSamples">AI分类诊断（维护用）</button>
+        <button class="btn" id="btnTpl">📥 下载模板</button>
+        <button class="btn" id="btnBackup">📦 备份数据</button>
+        <button class="btn" id="btnRestore" style="position:relative">📥 恢复数据<input type="file" id="restoreFile" accept=".json" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer"></button>
+        <button class="btn" id="btnLogout">🚪 退出登录</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="app">
+<div class="sidebar" id="workspaceSidebar">
+<button type="button" id="workspaceNavToggle" class="btn workspace-collapse-nav" aria-controls="workspaceSidebar" aria-expanded="true">收起导航 ‹</button>
+<div class="sidebar-accent"></div>
+<div class="sec" id="uploadSection">
+  <input type="checkbox" id="foldUpload" class="sidebar-toggle" checked>
+  <label for="foldUpload" class="sidebar-fold-label">上传与导入</label>
+  <div class="sidebar-collapsible">
+  <div class="up-box" id="dropZone">
+    <div class="up-box-title">📤 上传信息收集表</div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls">
+<label class="ai-import-toggle"><input type="checkbox" id="useAiImport"> 使用AI辅助分析，先核对再导入</label><div class="ai-connection"><button type="button" class="btn btn-s" id="resumeAiDrafts">继续核对草稿</button><button type="button" class="btn btn-s" id="manageClassificationMemory">分类记忆</button><button type="button" class="btn btn-s" id="checkAiImport">检查AI连接</button><span id="aiConnectionStatus">AI需先完成后台配置；规则识别仍可使用。</span></div>
+    <button class="btn btn-p" id="btnProcess" disabled style="width:100%;margin-top:8px">开始处理</button>
+    <div id="uploadMsg" style="margin-top:6px;font-size:12px"></div>
+<p class="workflow-upload-note">导入前核对重复人员，选择录入批次；保留历史人员。</p>
+    <div class="paste-zone" id="pasteZone">📋 或 Ctrl+V 粘贴表格</div>
+  </div>
+  </div>
+</div>
+<div class="sec" id="memberSection">
+  <input type="checkbox" id="foldMembers" class="sidebar-toggle" checked>
+  <label for="foldMembers" class="sidebar-fold-label">选择学生 <span class="count" id="sideCount">0</span></label>
+  <div class="sidebar-collapsible">
+  <input type="text" class="search" id="searchMember" placeholder="搜索姓名、班级或学号">
+  <select id="memberListScope" class="people-class-filter" aria-label="按发展名单查看学生"><option value="">全部成员</option></select>
+  <select id="memberClassFilter" class="people-class-filter" aria-label="按班级筛选"><option value="">全部班级</option></select>
+  <div class="people-list-meta" id="memberListMeta"></div>
+  <div class="mlist" id="memberList"><div class="list-empty">暂无成员</div></div>
+  <div id="memberSearchEmpty" class="people-search-empty hide">没有符合条件的同学，请更换关键词或班级。</div>
+  <div class="member-actions">
+    <button class="btn btn-s" id="btnAddMember" style="flex:1">➕ 添加</button>
+    <button class="btn btn-d btn-s" id="btnClearAll" style="flex:1">🗑 清空</button>
+  </div>
+  <div class="sidebar-unc-hint hide" id="sideUncHint"></div>
+  <button type="button" class="btn btn-b btn-s btn-link-crit" id="btnOpenCrit">📋 打开评分标准</button>
+  </div>
+</div>
+</div>
+<div class="main" id="mainContent">
+<div class="page-shell">
+<div class="workspace-route-row"><div id="workspaceRoutebar" class="workspace-routebar"></div><button class="context-return hide" id="returnToRoster" type="button">返回刚才的发展名单</button></div><p id="personalSavedContext" class="hide personal-saved-context"></p>
+<details id="workspaceSaveGuide" class="workspace-save-guide">
+  <summary>保存说明：日常修改会自动保存，关闭页面前请确认顶部显示“已保存到云端”。</summary>
+  <div class="workspace-save-guide-body">
+    <p><strong>日常操作：</strong>导入资料、修改积分、勾选人员等操作会自动保存，通常不用再点顶部“保存”。</p>
+    <p><strong>确认同步：</strong>“正在保存到云端”时请稍等；显示“已保存到云端＋时间”才表示同步成功，其他电脑重新读取后才能看到。</p>
+    <p><strong>保存失败：</strong>不要直接关闭页面。可先导出完整备份；普通保存失败可点顶部“保存”重试，保存冲突则按提示备份本机修改并读取云端最新版，不要反复强行提交。</p>
+    <p><strong>固定本批结果：</strong>保存名单后，未定稿汇总实时更新。需要固定当时名单与分数，请在“名单积分汇总”点击“定稿，冻结本批分数”，并等待顶部确认云端保存成功。</p>
+  </div>
+</details>
+<section id="workspaceDashboard" class="hide"></section>
+<section id="workspaceReview" class="workspace-page hide"></section>
+<section id="workspaceImport" class="workspace-page hide"><div class="workspace-page-title"><span>资料录入</span><h2>导入或补充学生资料</h2><p>新同学录入、老同学补充材料都从这里开始。确认匹配人员后再提交，不会清空历史资料。</p></div><div class="workspace-import-layout"><div id="workspaceImportHost"></div><aside class="workspace-help"><h3>填写与导入提醒</h3><ol><li>姓名和班级必填，有学号时优先按学号匹配。</li><li>新奖项与活动会追加；同一条材料不会重复追加。</li><li>志愿时长填写更新后的累计总时长。</li><li>预览里核对“新增／更新／身份冲突”，再选择批次。</li></ol><button class="btn btn-p" id="workspaceDownloadTemplate">下载带示例的模板</button></aside></div></section>
+<section id="workspaceMembers" class="workspace-members hide"><header class="people-board-heading"><button type="button" id="workspacePeopleToggle" class="btn workspace-collapse-people" aria-controls="workspacePeopleHost" aria-expanded="true">收起学生列表 ‹</button><div><span>人员档案</span><h2>人员与积分</h2><p>左侧查找同学，右侧查看总分、分项和待审核材料。</p></div><button class="btn" data-workspace="import">补充学生资料</button></header><div class="workspace-people-column" id="workspacePeopleHost"></div><div class="workspace-person-column" id="workspacePersonHost"><div id="workspaceNoPerson" class="workspace-help hide"><h2>还没有学生资料</h2><p>先到“资料导入”上传收集表，再在这里查看人员及分数。</p><button class="btn btn-p" data-workspace="import">去导入资料</button></div></div></section>
+<section id="workspaceCriteria" class="workspace-page hide"><div class="workspace-page-title"><span>规则设置</span><h2>评分标准</h2><p>沿用学院现有分值、权重与上限。修改并重算前，请核对本次筛选的统计口径。</p></div><div id="workspaceCriteriaHost"></div></section>
+<section id="workspaceBackup" class="workspace-page hide"><div class="workspace-page-title"><span>数据管理</span><h2>备份与恢复</h2><p>完整备份包含人员资料、回收站、修改记录、批次、已选名单和历史筛选结果。</p></div><div class="workspace-backup-grid"><article class="workspace-help"><h3>导出完整备份</h3><p>导入大量资料、修改规则或移除人员前，可以先保留一份备份。</p><button class="btn btn-p" id="workspaceDownloadBackup">下载完整备份</button></article><article class="workspace-help"><h3>恢复完整备份</h3><p>恢复会替换当前工作数据，不会自动合并；操作前系统会下载恢复前的备份。</p><button class="btn btn-d" id="workspaceRestoreBackup">选择备份文件</button></article></div></section>
+
+<div id="workflowView" class="hide"></div>
+<div class="empty-state" id="emptyState">
+  <div class="icon">📂</div>
+  <div class="empty-title">请先在左侧上传信息收集表</div>
+  <div class="empty-desc">支持 Excel 批量导入 · 自动分类算分 · 评分标准可自定义</div>
+</div>
+<div class="main-content hide" id="viewSummary">
+  <button class="btn btn-p" id="btnBackSummary" style="margin-bottom:14px">← 返回个人视图</button>
+  <div class="mode-switch-bar" id="modeSwitchBar">
+    <span class="mode-switch-label">视图模式：</span>
+    <button class="mode-btn active" id="btnModeDetail">📋 明细模式</button>
+    <button class="mode-btn" id="btnModeSimple">📊 简洁总分</button>
+  </div>
+  <div class="tbl-wrap"><table class="tbl" id="summaryTable"></table></div>
+</div>
+<div class="main-content hide" id="viewPersonal">
+<div class="member-header person-profile">
+  <div class="person-profile-identity"><span class="person-profile-kicker">学生档案</span><div class="person-profile-name"><span class="mh-name" id="mhName">—</span><span class="mh-class" id="mhClass">—</span></div><p id="personProfileMeta" class="person-profile-meta"></p><span id="personReviewStatus" class="person-review-status"></span></div>
+  <div class="person-profile-actions"><button class="btn btn-p" id="btnExportDetail">导出明细</button><details class="person-more-actions"><summary>更多操作</summary><div class="person-more-menu"><button class="btn" id="btnShowSummary">查看名单积分汇总</button><label><input type="checkbox" id="coefCb"> 采用前期 ×0.6 系数</label><button class="btn btn-d" id="workspaceRemoveMember">移入回收站（人员）</button></div></details></div>
+</div>
+<div class="score-section" id="scoreSection">
+<div class="cards" id="scoreCards">
+  <div class="card ca"><div class="cv" id="cAc">0</div><div class="cl">学业能力 ≤<span id="lblAcCap">40</span></div></div>
+  <div class="card cp"><div class="cv" id="cPt">0</div><div class="cl">党性成长 ≤<span id="lblPtCap">60</span></div></div>
+  <div class="card cd"><div class="cv" id="cDc">0</div><div class="cl">纪律约束</div></div>
+  <div class="card ct"><div class="cv" id="cTot">0</div><div class="cl">总分 /100</div></div>
+</div>
+<div class="warn" id="warnBox"></div>
+</div>
+<div class="tabs" id="mainTabs" role="tablist" aria-label="学生积分与材料">
+  <button type="button" class="tab active" data-tab="overview" role="tab">分项总览</button>
+  <button type="button" class="tab" data-tab="detail" role="tab">材料与评分明细</button>
+  <button type="button" class="tab" data-tab="uncertain" role="tab">待审核材料 <span class="badge" id="uncBadge">0</span></button>
+  <div class="tab" data-tab="criteria">📋 评分标准</div>
+</div>
+<div id="panelOverview"><p class="person-overview-hint">按板块查看分数，点击分项可查看和调整条目。材料原文在“材料与评分明细”中查看。</p><div id="personOverviewGroups" class="person-overview-groups"></div><div class="hide" aria-hidden="true"><table class="tbl" id="scoreTable"></table></div></div>
+<div id="panelDetail" class="hide"><div class="dgrid" id="detailGrid"></div></div>
+<div id="panelUncertain" class="hide"><div id="uncList"></div></div>
+<div id="panelCriteria" class="hide">
+  <div class="criteria-toolbar">
+    <button class="btn btn-p" id="btnSaveCrit">💾 保存修改并重算</button>
+    <button class="btn btn-d" id="btnReset">↩ 恢复默认</button>
+    <span class="crit-version hide" id="critVersionLabel" hidden aria-hidden="true">评分标准版本 v10</span>
+  </div>
+  <div class="crit-grid2" id="critPanel"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="modal-bg" id="modalBg"><div class="modal-box" id="modalBox"></div></div>
+<div id="cloudConflictBanner" class="cloud-conflict-banner hide" role="alert"><strong>其他电脑已经保存更新，本机未覆盖云端。</strong><span>请先备份当前修改，再读取最新版核对。</span><button class="btn" onclick="_downloadFullBackup('未同步修改备份')">备份本机修改</button><button class="btn" onclick="reloadLatestCloud()">备份并读取云端最新版</button></div>
+<div id="workflowDialog" class="workflow-dialog hide"><section class="workflow-dialog-box" role="dialog" aria-modal="true" aria-labelledby="workflowDialogTitle"><header><h2 id="workflowDialogTitle"></h2><button class="btn" id="workflowDialogClose" aria-label="关闭">关闭</button></header><div id="workflowDialogBody"></div><footer id="workflowDialogActions"></footer></section></div>
+<div class="login-bg" id="loginBg">
+  <div class="login-box" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+    <div class="login-title" id="adminLoginTitle">学院党员积分管理</div>
+    <div class="login-sub">Supabase 迁移预览 · 学院内部管理员登录</div><p class="login-session-note" style="font-size:12px;color:#897a68;margin-bottom:14px;line-height:1.7">刷新后需要重新登录。云端保存失败时，请先导出完整备份再刷新或退出。公用电脑用完请退出登录。</p>
+    <label for="loginUsername">管理员邮箱</label>
+    <input type="email" id="loginUsername" class="login-input" value="" autocomplete="username">
+    <label for="loginAccountPwd">管理员登录密码</label>
+    <input type="password" id="loginAccountPwd" class="login-input" autocomplete="current-password" placeholder="输入 Supabase 管理员密码">
+    <input type="hidden" id="loginPwd" value="">
+    <button type="button" class="btn btn-p" id="btnLogin" style="width:100%;margin-top:12px">登录</button>
+    <button type="button" class="btn" id="previewCheck" style="width:100%;margin-top:10px">验证连接（不写入资料）</button>
+    <p id="previewCheckResult" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#536b59;margin:8px 0"></p>
+    <details id="recoverySection" style="margin-top:14px;text-align:left">
+      <summary>管理员恢复历史数据（非常规登录步骤）</summary>
+      <p>首次迁移时使用完整 JSON 备份创建云端记录，仅需恢复一次。已有记录时请直接登录。请保管备份和管理员密码。</p>
+      <label for="recoveryFile">选择完整 JSON 备份</label>
+      <input id="recoveryFile" type="file" accept=".json,application/json">
+      <button id="btnRecover" type="button" class="btn btn-p" onclick="recoverFromBackup()">验证管理员并从备份恢复</button>
+    </details>
+    <div class="login-err" id="loginErr" role="status" aria-live="polite"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="status hide" aria-hidden="true"><span id="statusBar">系统就绪 v10</span></div>
+<dialog id="adminManualDialog" class="manual-dialog" aria-labelledby="manualDialogTitle"><header class="manual-dialog-header"><div><span>使用帮助</span><h2 id="manualDialogTitle">管理员操作手册</h2></div><div class="manual-header-actions"><a class="btn" href="https://my.feishu.cn/wiki/MRu5wR9DWizjAmkHzUCceWjJnpd" target="_blank" rel="noopener noreferrer">飞书旧版参考 ↗</a><button type="button" id="manualDialogClose" class="btn" aria-label="关闭操作手册" title="关闭操作手册">×</button></div></header><div class="manual-dialog-body"><nav class="manual-toc" aria-label="操作手册目录"><button type="button" data-manual-target="manualIntro">01 快速上手</button><button type="button" data-manual-target="manualChapter1">02 登录与保存</button><button type="button" data-manual-target="manualChapter2">03 导入新同学和补充旧资料</button><button type="button" data-manual-target="manualAiImport">04 AI分析与核对</button><button type="button" data-manual-target="manualChapter3">05 查看积分和人工审核</button><button type="button" data-manual-target="manualChapter4">06 名单汇总与定稿</button><button type="button" data-manual-target="manualChapter5">07 回收站与备份</button><button type="button" data-manual-target="manualResponsive">08 手机与窗口适配</button><button type="button" data-manual-target="manualChapter6">09 常见问题和交接检查</button></nav><article id="manualDialogArticle" tabindex="0" aria-label="操作手册正文"><div id="manualIntro" class="manual-chapter"><h2>快速上手</h2></div>
+<p>国际交流学院 · 更新日期：2026年11月6日 · 适用于当前正式网站</p>
+<p>工作顺序：上传资料 → 核对分类与重复材料 → 确认导入 → 勾选发展名单 → 核对实时汇总 → 定稿并导出。积分认定以学院现行办法和佐证材料为准。</p>
+<h3>第一次使用</h3>
+<p class="manual-step"><strong>1.</strong><span>使用正式网址登录，其他电脑无需恢复旧备份；127.0.0.1 是本机测试地址，不能发给其他电脑使用。</span></p>
+<p class="manual-step"><strong>2.</strong><span>进入“资料导入”上传收集表。可选 AI 辅助分析，也可使用规则识别；确认最终导入之前，先核对材料和人员匹配预览。</span></p>
+<p class="manual-step"><strong>3.</strong><span>在“发展名单”勾选本批成员并保存名称，到“名单积分汇总”核对最新积分。</span></p>
+<p class="manual-step"><strong>4.</strong><span>需要固定本批结果时点击“定稿，冻结本批分数”，确认顶部“已保存到云端”后再导出和交接。</span></p>
+<h2 id="manualChapter1" class="manual-chapter">登录与保存</h2>
+<h3>登录和多人使用</h3>
+<p>使用管理员邮箱和密码登录。刷新后请重新登录，不要因此恢复旧备份。公用电脑使用后在顶部“更多”中退出登录。</p>
+<p>共享的是云端已保存的数据。另一网页需刷新或读取最新版才会看到变化；若两边都有未同步修改，先处理保存或备份。遇到冲突时先保留本机修改、读取云端最新版，再核对补回，不要用整份旧备份直接覆盖最新数据。</p>
+<h3>区分三种保存</h3>
+<div class="manual-table-wrap"><table><thead><tr><th>操作</th><th>含义</th></tr></thead><tbody><tr><td>日常自动保存／顶部“保存”</td><td>同步已提交的人员、积分、名单等工作数据；以顶部云端状态为准。</td></tr><tr><td>AI 核对草稿</td><td>暂存在当前浏览器，尚未写入成员积分；不是云端共享数据。</td></tr><tr><td>“定稿，冻结本批分数”</td><td>固定当前名单和当时分数，后续补材料不改写该定稿结果。</td></tr></tbody></table></div>
+<div class="manual-table-wrap"><table><thead><tr><th>顶部状态</th><th>应怎样操作</th></tr></thead><tbody><tr><td>等待保存／正在保存</td><td>等待完成，先不要关闭或刷新。</td></tr><tr><td>已保存到云端</td><td>当前提交的修改已同步；另一窗口刷新后查看。</td></tr><tr><td>未登录／未保存至云端</td><td>不能视为已经共享，先确认登录和网络。</td></tr><tr><td>保存失败／冲突</td><td>保留页面与修改，按提示备份、检查网络或读取最新版后处理。</td></tr></tbody></table></div>
+<h2 id="manualChapter2" class="manual-chapter">导入新同学和补充旧资料</h2>
+<h3>收集表填写要求</h3>
+<p>在“资料导入”下载当前模板，一名成员一行，删除或替换示例。尽量填写准确学号，保持姓名、班级一致。材料自各自确定为入党积极分子之日起持续累计，不按发展名单年度清零。</p>
+<div class="manual-table-wrap"><table><thead><tr><th>栏目</th><th>填写方法</th></tr></thead><tbody><tr><td>奖项／活动</td><td>尽量一项一行，写清日期、完整名称、获奖阶段和等级，活动说明参与或获奖。可用 Alt＋Enter 换行；不要把不同奖项混为同一项。</td></tr><tr><td>多次获奖</td><td>分别填写每场日期与奖项；“5月、6月获奖两次”不足以直接确认两次独立计分。</td></tr><tr><td>学习／综测排名</td><td>填写5/40，表示第5名、共40人；使用文本格式，避免被 Excel 转成日期。</td></tr><tr><td>志愿总时长</td><td>填写自积极分子以来的累计小时数，如12.5；原10小时增加5小时，应填15，不是5。</td></tr><tr><td>职务</td><td>写清组织归属、完整岗位及正副职；不确定的内容先核实。</td></tr></tbody></table></div>
+<h3>新增、补充和重复材料</h3>
+<p>新同学和老同学补充材料都从同一入口开始。系统优先按学号匹配，没有学号时辅助按姓名和班级匹配；必须在最终预览中核实身份，避免建立重复档案。</p>
+<p>可以只填补充内容，也可以提交完整经历。奖项和活动按条目追加去重，疑似重复需要在预览中确认同一项还是不同项；不能只因名称相近就合并，也不能认为所有重复都能自动识别。不同日期的独立活动要写清日期。</p>
+<p>留空栏目保留原资料。排名、职务、累计志愿时长等非空栏目按预览更新；累计时长更新原值，不把新旧数值相加。导入记录用于标明资料来源，不等于最终发展名单。</p>
+<h3>最终导入预览</h3>
+<p>核对新增、更新、无变化、身份冲突和材料变化；选择已有导入记录或填写新记录名称。对身份冲突先核实，若选择跳过，之后仍需修正并重新导入被跳过的行。</p>
+<p>只有最后点击“确认导入并选中本批人员”才写入工作数据。导入后查看结果提示、待审核材料，并等待顶部确认云端保存成功。</p>
+<h2 id="manualAiImport" class="manual-chapter">AI 分析与人工核对</h2>
+<h3>开始分析</h3>
+<p class="manual-step"><strong>1.</strong><span>选择 Excel，勾选“使用AI辅助分析，先核对再导入”，点击“检查AI连接”。若提示分类指令需更新，请联系维护人员更新后台后再分析。</span></p>
+<p class="manual-step"><strong>2.</strong><span>点击“AI分析后核对”，阅读待分析数量后点击“开始／继续AI分析”。调用 DeepSeek 会产生接口费用；系统按小批次处理。</span></p>
+<p class="manual-step"><strong>3.</strong><span>AI 提供活动／获奖文字的拆分、分类和档位建议；网页按现行规则计算分数，AI 不直接决定最终积分。表格姓名、班级、学号等身份字段不作为分析请求字段发送。</span></p>
+<p>原有已人工确认的记录可沿用。分析暂停、限流或报错时，按页面提示等待再继续，不要反复重新上传；已完成部分可从本次进度或保存的草稿继续。不要把小样本诊断通过当成全部材料都正确。</p>
+<h3>确认、待审核和说明</h3>
+<p>逐条对照原文、建议依据、类别、材料类型和计分档位。正确时点“确认本条”；证据不足点“留待人工审核”，不按这条 AI 建议新增分数。需要补证据时先留待审核，不猜测级别。</p>
+<p>证书落款、颁发单位等补充说明不是独立奖项。选择“仅作说明，不计分”可保留原文而不单独加分；需要时可用“作为上一项的补充说明，不计分”关联上一项。误选后可改回计分条目重新核对。</p>
+<h3>拆分与合并按需操作</h3>
+<p>不需要每条都点“完整”、拆分或合并。当前条目正确可直接确认；需要调整时点“调整拆分／合并（可选）”。每行一项，只调整当前原文段落的换行，不能删改、调换或添加原文，系统会检查原文完整性。</p>
+<p>多个独立奖项应分开，单个奖项的补充说明可保留关联。同一赛事不同阶段通常取最高档位；不同独立场次要有各自记录和依据，不能看到“两次”就自动加倍。</p>
+<h3>分类记忆与继续草稿</h3>
+<p>明确分类后，可勾选“记住此活动的分类”。只有人工确认且最终完成导入才保存记忆；下次匹配后仍需确认，分值按当时规则计算。通过“分类记忆”查看或删除错误记忆，这不是无条件自动学习或自动加分。</p>
+<p>核对草稿保存在当前浏览器，以页面草稿保存提示为准。“继续核对草稿”可恢复进度；草稿不会自动出现在另一台电脑、另一个浏览器或本机测试网址与正式网址之间。浏览器数据被清除后可能无法恢复，JSON工作数据备份不包含这种浏览器草稿。</p>
+<h3>进入预览</h3>
+<p>已核对完所有条目时点“全部核对完成，预览导入”。若暂不处理剩余条目，使用“其余留待审核并预览”；剩余材料按待审核保留。若仍有未处理内容，页面会提示，并不是已经完成导入。进入预览后继续核对人员匹配、重复项和更新变化，再最终确认。</p>
+<h2 id="manualChapter3" class="manual-chapter">查看积分和人工审核</h2>
+<p>进入“人员与积分”，按姓名、班级或学号查找并选择成员。先看“分项总览”，再打开“材料与评分明细”或“待审核材料”。汇总隐藏学号列不等于删除底层学号，身份匹配仍会使用学号。</p>
+<p>类别卡片文字过长时，点“查看全部”或具体条目查看完整材料；抽屉中可继续编辑。修改奖项时使用关闭按钮退出，点击编辑框外不会直接丢弃修改；出现放弃修改提示时按需要选择。</p>
+<h3>人工核对</h3>
+<p>全国性赛事名称不等于国家级获奖，按实际获奖阶段判断。职务要核对校级／院级／班级及正副职；志愿活动记录和累计时长不能重复计分。原文缺少依据时先留待审核。</p>
+<p>在“待审核材料”可选择同学单条处理，也可“开始连续审核”。确认后检查分项及总分并等待云端保存；“暂时跳过”不是确认，结束连续审核后已确认结果保留。</p>
+<p>已人工确认的材料会保留。补充资料或重算后仍应抽查新增与人工计分项；发现异常时保留原文、提示和时间，联系维护人员。</p>
+<h2 id="manualChapter4" class="manual-chapter">发展名单、实时汇总与定稿</h2>
+<h3>建立本批名单</h3>
+<p class="manual-step"><strong>1.</strong><span>进入“发展名单”勾选本批人员，可跨班级、跨已有名单继续勾选。筛选条件只影响显示范围，不会自动清空已选人员。</span></p>
+<p class="manual-step"><strong>2.</strong><span>点击“保存名单和分数”，首次保存填写年度与名称；也可用“新建／另存名单”。导入记录和发展名单分别管理。</span></p>
+<p class="manual-step"><strong>3.</strong><span>用“查看全部已选”核对完整人员；“全部成员／添加人员”继续选人。“管理名单”可打开、沿用新建、改名或删除名单分组。</span></p>
+<h3>实时与冻结怎样区分</h3>
+<div class="manual-table-wrap"><table><thead><tr><th>名单状态</th><th>分数变化</th><th>怎样操作</th></tr></thead><tbody><tr><td>新建名单：实时更新</td><td>成员积分修改后，重新打开或刷新汇总显示最新分数。</td><td>继续核对；确认本批结果后定稿。</td></tr><tr><td>已定稿</td><td>后续补材料不改变该份名单当时分数。</td><td>查看、导出；确需改本批时明确“重新打开编辑”。</td></tr><tr><td>旧版已保存名单</td><td>默认继续保持历史冻结，不自动改成最新分数。</td><td>保留历史；另存新名单，或明确重新打开编辑。</td></tr></tbody></table></div>
+<p>在“名单积分汇总”打开本批卡片，核对后点“定稿，冻结本批分数”。定稿只固定当时名单与分数，不代表所有待审核材料都已获得认定；定稿前仍应检查待审核状态。</p>
+<p>“重新打开编辑”会让本批汇总重新使用最新分数，原定稿结果保留在历史留存结果中。修改已定稿名单的人员勾选，会转成新名单草稿，不悄悄改写原名单。</p>
+<h3>汇总显示、排序与导出</h3>
+<p>简洁模式显示排名、姓名、班级、三大板块和总分；明细模式显示分项。汇总及其 Excel 导出不展示学号列，底层身份字段保留。姓名、班级可换行，手机表格可左右滑动并固定姓名列。</p>
+<p>点击表头切换升序／降序，箭头表示方向。排序只改变显示顺序，不改变按总分计算的名次、积分或历史记录。汇总导出保留当前排序；明细模式按两行分组表头导出全部分项与合计，并附评分标准页；一票否决列标注未启用。简洁模式导出板块小计与总分。</p>
+<p>个人“导出明细”导出该成员当前材料；历史结果导出使用当时保存的数据；实时汇总导出使用当前分数。对外使用前核对人数、姓名、总分及待审核状态，并确认云端保存成功。</p>
+<h2 id="manualChapter5" class="manual-chapter">统一回收站、修改记录和备份</h2>
+<h3>回收站 → 名单汇总</h3>
+<p>左侧统一入口为“回收站”，内有“人员”和“名单汇总”两个标签；汇总页的“回收站”按钮直接进入“名单汇总”标签。汇总移入后，对应名单从人员与积分、发展名单的筛选选项中隐藏；恢复后重新显示。若原来正按该名单筛选，会切回“全部成员”。学生资料与积分仍保留，汇总仅支持恢复，不提供永久删除。</p>
+<h3>回收站 → 人员，以及删除名单分组</h3>
+<p>“管理名单”中的“删除名单”只删除分组，人员和历史结果保留，不等于将汇总移入回收站。“人员与积分 → 更多操作 → 移入回收站（人员）”才会移出人员库及当前名单，历史分数仍保留。</p>
+<p>误移除成员时，从“回收站 → 人员”恢复该同学；需要参加筛选时重新勾选。遇到身份冲突先核实。“人员”标签的“永久删除”会先触发备份下载；“名单汇总”标签没有这一操作。</p>
+<h3>修改记录</h3>
+<p>“修改记录”用于核对关键变化，最近保留500条；共用账号统一记为管理员，不能据此确定实际操作人，也不提供任意字段的一键撤销。启用前的旧修改不会补出记录。</p>
+<h3>完整备份与恢复</h3>
+<p>“备份与恢复 → 下载完整备份”生成 JSON，包含工作数据、人员回收站、名单、历史结果和规则等；浏览器 AI 草稿另行保存在当前浏览器。Excel结果表不能替代完整JSON备份。</p>
+<p>恢复完整备份会替换当前工作数据，不自动合并，系统先触发下载恢复前备份。只需恢复人员或汇总时，优先使用回收站的对应标签，避免整体覆盖其他管理员的新资料。备份妥善保管，不要放进公开代码仓库。</p>
+<h2 id="manualResponsive" class="manual-chapter">手机与不同窗口的操作</h2>
+<p>宽屏保留顶部院徽、系统名称及学院名称；窄屏只保留院徽，学院名称放在“更多”中，侧边栏不重复显示大标题。部分顶部按钮会随窗口变窄移到“更多”，变宽后回到原位，功能仍可使用。</p>
+<p>小窗口左侧使用图标导航，手机和平板点击“☰”展开或收起菜单。手机“人员与积分”先显示列表，选中成员后进入详情，用“返回成员列表”切换；从汇总点姓名可直接查看该成员。</p>
+<p>表格放不下时在表格区域左右滑动，不需要拖动整页。弹窗居中，长内容在弹窗内部滚动，底部操作区保留。不同设备布局可以不同，人员和积分仍通过云端共享；草稿与布局偏好不因此跨设备同步。</p>
+<h2 id="manualChapter6" class="manual-chapter">常见问题和交接检查</h2>
+<h3>为什么 AI 分析完还没有导入</h3>
+<p>分析、人工核对和最终导入是三个步骤。先核对或明确留待审核，再进入导入预览核对身份与变化，最后确认才写入；AI草稿保存成功不等于成员积分已经保存。</p>
+<h3>为什么旧名单分数没有随补充材料变化</h3>
+<p>已定稿或旧版历史名单保持冻结是正常行为。需要新一批时另存名单；确需改原批次，使用“重新打开编辑”，原定稿结果保留。</p>
+<h3>为什么找不到手册、导出或其他顶部按钮</h3>
+<p>窄屏将部分操作收进“更多”，放大网页也可能触发该布局。先查看“更多”；手机导航通过“☰”展开。</p>
+<h3>另一台电脑看不到修改或草稿</h3>
+<p>工作数据先确认云端保存成功，再让另一网页刷新。AI 核对草稿保存在原浏览器，不会随成员数据跨电脑出现；本机测试地址与正式网站的草稿也互不通用。</p>
+<h3>交接前确认</h3>
+<p>核对正式网址、账号、批次名称、已选人数、材料累计范围和待审核项；确认应固定的名单已定稿、导出人数一致、顶部显示已保存到云端。保留一份完整JSON备份，说明未完成草稿所在浏览器、未处理冲突和回收站中两类内容的处理事项，并退出公用电脑账号。</p>
+<p class="manual-version-note">本页为随系统维护的内置操作手册，更新日期为2026年11月6日。飞书链接仅作旧版资料参考，本次未同步修改飞书文档。学院评分文件通过“评分细则”查阅，评分认定以学院现行办法为准。</p></article></div></dialog>
+<dialog id="scoringRulesDialog" class="manual-dialog" aria-labelledby="scoringRulesTitle"><header class="manual-dialog-header"><div><span>学院评分文件</span><h2 id="scoringRulesTitle">评分细则</h2></div><div class="manual-header-actions"><a class="btn" href="assets/scoring-rules.docx" download>下载原文件</a><button type="button" id="scoringRulesClose" class="btn rules-close" aria-label="关闭评分细则">×</button></div></header><div class="manual-dialog-body"><nav class="manual-toc" aria-label="评分细则目录"><button type="button" data-rules-target="rulesChapter1">一、实施背景</button><button type="button" data-rules-target="rulesChapter2">二、核心目标</button><button type="button" data-rules-target="rulesChapter3">三、积分指标体系</button><button type="button" data-rules-target="rulesChapter4">四、结果应用</button><button type="button" data-rules-target="rulesChapter5">五、动态运行保障</button><button type="button" data-rules-target="rulesChapter6">六、附则</button></nav><article id="rulesDialogArticle" tabindex="0" aria-label="评分文件原文"><p class="rules-reading-note"><strong>查阅说明</strong>　以下保留学院原文件条文及表格。本页面只供查阅，不会修改系统参数。原文“一票否决”条款保留展示，系统不自动执行该功能。原文与当前参数有差异时，请管理员核实学院现行口径后处理。</p><p>国际交流学院</p>
+<p>党员积分制量化考核实施方案（修订版）</p>
+<h2 id="rulesChapter1" class="manual-chapter">一、实施背景</h2>
+<p>为贯彻落实习近平新时代中国特色社会主义思想，响应全面从严治党要求，规范国际教育学院学生党员发展工作，持续增强党员的先进性和模范性，特制定本党员积分制实施方案。本方案以&quot;纪律、荣耀、回归&quot;为主题，结合国际教育学院的国际化特色，引导学生从思想入党到行动入党，做到组织上过硬、信念上坚定、肩负民族复兴重任、具备全球视野和跨文化沟通能力的新时代青年。</p>
+<p>本方案旨在通过制度化、规范化、常态化、可持续化的积分管理体系，推进公开透明和高质量的学生党员发展工作机制。</p>
+<h2 id="rulesChapter2" class="manual-chapter">二、核心目标</h2>
+<p>通过制度化、规范化的积分管理体系，覆盖党员发展全过程（入党申请人→入党积极分子→发展对象→预备党员→正式党员），建立涵盖学业发展、思想成长、实践锻炼、纪律约束的系统化、规范化、可持续化的积分考核机制，确保党员发展的公平、公正、公开，同时注重国际教育学院的多元文化特色，培养具有国际视野和家国情怀的优秀学生党员。</p>
+<h2 id="rulesChapter3" class="manual-chapter">三、积分指标体系</h2>
+<p>积分体系采用100分基础分制，其中学业能力满分40分，党性成长满分60分，纪律约束为扣分项。积分结果作为党员发展、转预、转正、评优评先的重要依据。</p>
+<h3>（一）学业能力（总分不超过40分）</h3>
+<div class="manual-table-wrap"><table><thead><tr><th scope="col">项目</th><th scope="col">指标细则</th><th scope="col">分值说明</th></tr></thead><tbody><tr><td>学业成绩</td><td>学生学业成绩排名</td><td>年级前5%：6分<br>前10%：3分<br>前20%：1分</td></tr><tr><td>综合测评</td><td>学生综合测评排名</td><td>年级前5%：6分<br>前10%：3分<br>前20%：1分</td></tr><tr><td>社会工作</td><td>担任学生干部职务<br>（一人多职取最高分，不累加）</td><td>校级0-5分，院级0-4分，班级0-3分，视具体表现加分，同时担任多职位不累计</td></tr><tr><td>学科竞赛<br>（含论文、专利）</td><td>学科竞赛获奖、发表论文、获得专利<br>（同一赛事/成果取最高等级，不重复计分；团体奖与个人奖同等分值）</td><td>国家级：8分<br>省级：6分<br>市级：4分<br>校级/协会级：3分<br>院级：2分<br><br>论文/专利等级对应：<br>SCI/EI期刊/核心期刊/发明专利→国家级<br>普通期刊/会议论文/实用新型专利→省级<br>外观设计专利/软件著作权→校级/协会级</td></tr><tr><td>创新创业</td><td>创新创业类竞赛获奖</td><td>国家级：8分<br>省级：6分<br>市级：4分<br>校级/协会级：3分<br>院级：2分</td></tr><tr><td>奖学金/荣誉</td><td>获得奖学金、荣誉称号、体育赛事获奖</td><td>国家奖学金：8分<br>国家励志奖学金：6分<br>校一等奖学金：4分<br>校二等奖学金：3分<br>校三等奖学金：2分<br>优秀团员/团干/学生骨干/三好学生：3分<br>优秀学员：2分<br>志愿者之星/优秀志愿者：2分<br>标兵/十佳：4分<br>国家级：7分<br>省级：5分<br>市级：3分<br>校级/协会级：2分<br>院级：1分</td></tr></tbody></table></div>
+<h3>（二）党性成长（总分不超过60分）</h3>
+<div class="manual-table-wrap"><table><thead><tr><th scope="col">模块</th><th scope="col">指标细则</th><th scope="col">分值说明</th></tr></thead><tbody><tr><td>党课学习</td><td>作为党课的组织管理者宣讲者<br>（含党课培训中组织的参观学习活动）</td><td>每次5分</td></tr><tr><td>志愿服务</td><td>参加各级各类志愿服务活动<br>（按将成为入党积极分子以来总活动服务时长计分，总分上限8分）</td><td>总服务时长×0.25（每小时）</td></tr><tr><td>红色活动</td><td>参加党团活动：升旗仪式、植树活动、敬老院慰问、祭扫烈士陵园等<br>参观红色教育基地：纪念馆、博物馆、党史馆、革命旧址等<br>参加思想政治教育：形势政策课、主题团日、主题班会、青年大学习等</td><td>每次3分<br>（党课培训中组织的参观已计入党课学习，不重复计算）<br><br>线上红色资源学习（学习强国、红色影视、党史读物等）：每次1分，累计不超过5分</td></tr><tr><td>社会实践</td><td>参与&quot;三下乡&quot;、乡村振兴、百千万工程、千股工程、双百行动、支教、调研等社会实践活动</td><td>参与基础分：每次5分<br><br>成果获奖（同一项目取最高等级）：<br>国家级：8分<br>省级：6分<br>市级：4分<br>校级/协会级：3分<br>院级：2分</td></tr><tr><td>国际交流</td><td>参加中外文化交流活动、国际学术会议、留学生交流活动等</td><td>每次2分<br>总分上限8分</td></tr><tr><td>同辈互助</td><td>参加迎新活动、运动会、晚会、讲座（含学术讲座）、献血、校园巡逻、食堂协助、查寝、体检协助、职业规划活动、社团活动、体育比赛、文艺演出、辩论赛、演讲比赛等</td><td>每次2分</td></tr></tbody></table></div>
+<p>成果加分要求：需提交证书、证明、聘书、课题报告或发表期刊等佐证材料。</p>
+<h3>（三）纪律约束（扣分项）</h3>
+<div class="manual-table-wrap"><table><thead><tr><th scope="col">扣分项目</th><th scope="col">扣分说明</th></tr></thead><tbody><tr><td>缺勤</td><td>每次扣2分；迟到累计3次按1次缺勤计</td></tr><tr><td>不当言论</td><td>发表不符合事实言论、传播谣言等，视情节扣2-5分</td></tr><tr><td>挂科</td><td>每门扣3分；挂科超过3门，暂停或取消发展党员资格</td></tr><tr><td>无故缺席</td><td>无故缺席组织活动，每次扣2分</td></tr><tr><td>网络违纪</td><td>浏览非法网站、传播有害信息等，扣2-5分</td></tr><tr><td>纪律处分</td><td>通报批评：扣5分<br>警告：扣10分<br>严重警告/记过及以上：扣20分</td></tr><tr><td>一票否决</td><td>违反政治纪律和政治规矩、参加非法组织、有重大违纪违法行为等，扣除全部积分，取消发展资格<br>投诉核实流程：提交投诉材料→学院党委核实→必要时组织听证</td></tr></tbody></table></div>
+<h2 id="rulesChapter4" class="manual-chapter">四、结果应用</h2>
+<div class="manual-table-wrap"><table><thead><tr><th scope="col">应用场景</th><th scope="col">说明</th></tr></thead><tbody><tr><td>发展/转正</td><td>积分结果作为入党积极分子确定、发展对象确定、预备党员转正的重要参考；积分过低者暂缓发展或转正</td></tr><tr><td>星级评定</td><td>★★★★★（5星）：积分排名前10%，优先推荐校级及以上荣誉<br>★★★★（4星）：积分排名前20%，可参与学院重点项目<br>★★及以下：接受警示谈话，制定改进计划</td></tr><tr><td>动态公示</td><td>每学期通过学院官网、微信公众号公示积分明细，接受师生监督</td></tr><tr><td>申诉机制</td><td>学生对积分有异议可向学院党委提出申诉，5个工作日内处理答复</td></tr></tbody></table></div>
+<h2 id="rulesChapter5" class="manual-chapter">五、动态运行保障</h2>
+<p>1. 评估与反馈：每学期末对积分制进行评估，收集党员、支部干部意见，适时调整指标和分值。</p>
+<p>2. 特殊情况处理：因病、因事等不可抗力无法参加活动的，积分不扣除。</p>
+<p>3. 培训与指导：对党支部干部进行积分制操作培训，确保评分标准统一；每学期开展积分制工作交流会，收集党员意见优化方案。</p>
+<h2 id="rulesChapter6" class="manual-chapter">六、附则</h2>
+<p>1. 本方案由国际教育学院党委负责解释。</p>
+<p>2. 本方案适用对象为国际教育学院党员发展过程中的全体学生。</p>
+<p>3. 本方案积分起算时间确定为入党申请日期。</p>
+<p>4. 在院内成为积极分子后，但截至2024年9月1日前尚未成为国际教育学院党委在册学生，期间提交的材料计分按原分值的60%统计。</p>
+<p>5. 本方案自发布之日起施行。</p></article></div></dialog>
+<script src="scoring-rules-dialog.js?v=rules-reference-19"></script>
+<script src="manual-dialog.js?v=manual-dialog-18"></script>
+<dialog id="materialReviewDialog" class="material-wizard" aria-labelledby="materialReviewTitle"><header><h2 id="materialReviewTitle">逐项核对相似材料</h2><button class="btn" id="materialReviewClose" type="button">返回导入预览</button></header><div id="materialReviewBody"></div></dialog>
+<div id="exportDetailConfirm" class="list-delete-popover" popover="auto" role="alertdialog" aria-label="确认导出个人明细"></div>
+<div id="listDeleteConfirm" class="list-delete-popover" popover="auto" role="alertdialog" aria-label="确认删除发展名单"></div>
+<script src="supabase-migration/candidate/provider-adapter.js"></script>
+<script src="supabase-migration/full-preview/config.js?v=20261225-1"></script>
+<script src="batch-core.js?v=ai-review-28"></script>
+<script src="development-lists.js?v=unified-recycle-43"></script>
+<script src="admin-core.js?v=development-lists-20"></script>
+<script src="cloud-sync.js?v=compressed-save-45"></script>
+<script src="ai-import-core.js?v=context-v3"></script>
+<script src="ai-import-plan.js?v=optional-split-40"></script>
+<script src="supabase-migration/full-preview/app.js?v=20261225-1"></script>
+<script src="ai-import-classification.js?v=annotation-39"></script>
+<script src="batches.js?v=template-export-47"></script>
+<section id="workspaceRecycle" class="hide"></section><section id="workspaceAudit" class="hide"></section>
+<script src="workspace.js?v=manual-score-44"></script>
+<script src="saved-scores-core.js?v=summary-lifecycle-40"></script>
+<script src="saved-scores.js?v=detail-export-46"></script>
+<script src="roster-navigation.js?v=return-layout-24"></script>
+<script src="admin-tools.js?v=unified-recycle-43"></script>
+<script>document.getElementById("loginAccountPwd").addEventListener("keydown",function(e){if(e.key==="Enter")tryLogin();});</script>
+<script>
+document.getElementById('btnMore').addEventListener('click',function(e){e.stopPropagation();document.getElementById('topbarMoreMenu').classList.toggle('open');});
+document.addEventListener('click',function(e){if(!e.target.closest('.topbar-more'))document.getElementById('topbarMoreMenu').classList.remove('open');});
+</script>
+<script src="ai-import-samples.js?v=context-v3"></script>
+<script src="ai-import-drafts.js?v=draft-split-35"></script>
+<script src="supabase-migration/full-preview/ai-import.js?v=20261225-1"></script>
+<script src="responsive-ui.js?v=responsive-41"></script>
+<script src="manual-score.js?v=44"></script>
+<script src="supabase-migration/full-preview/check.js?v=20261225-1"></script>
+</body>
+</html>
+
