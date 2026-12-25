@@ -146,6 +146,10 @@
     return {
       auth:()=>auth,
       database:()=>({collection:name=>{assert(name===TABLE,'拒绝访问非测试数据库');return collection;}}),
+      async stageAI(action) {
+        assert(['status','mock-test','synthetic-test'].includes(action),'仅允许固定测试请求');
+        return request('/functions/v1/party-points-ai-stage',{method:'POST',body:{action}});
+      },
       async callFunction() { throw error('AI 后台尚未迁移，测试阶段不会调用模型。','AI_NOT_CONFIGURED'); }
     };
   }
