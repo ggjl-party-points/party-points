@@ -22,10 +22,15 @@
       && base.port === '' && base.pathname === '/' && !base.username && !base.password && !base.search && !base.hash,
       'Supabase 项目 URL 不正确');
     assert(/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(config.publishableKey), '必须使用公开客户端密钥');
-    assert(UUID.test(config.adminUid), '缺少管理员账号 ID');
+    // Production does not embed an administrator UUID. The existing row must
+    // be visible through server-enforced RLS for this authenticated account.
+    const serverAuthorization = config.serverAuthorization===true;
+    assert(serverAuthorization ? !config.adminUid && config.allowRestore===false : UUID.test(config.adminUid),
+      '管理员授权配置不正确');
+    let verifiedUid = null;
     const fetcher = config.fetch || fetch.bind(globalThis);
     let token = null, refresh = null, expires = 0, refreshing = null, generation = 0;
-    function clear() { generation++; token = refresh = null; expires = 0; refreshing = null; }
+    function clear() { generation++; token = refresh = verifiedUid = null; expires = 0; refreshing = null; }
     async function raw(path, opts = {}) {
       const headers = {apikey:config.publishableKey, Accept:'application/json'};
       if (opts.token) headers.Authorization = 'Bearer ' + opts.token;
@@ -45,10 +50,16 @@
       if (!r.ok) throw error('Supabase 请求失败（HTTP ' + r.status + '）','HTTP_'+r.status);
       return body;
     }
-    function accept(s) {
-      assert(s && s.user && s.user.id === config.adminUid && typeof s.access_token === 'string'
-        && typeof s.refresh_token === 'string' && Number.isFinite(Number(s.expires_in)),
+    function validateSession(s, expected) {
+      assert(s && s.user && UUID.test(s.user.id) && (!expected || s.user.id===expected)
+        && typeof s.access_token === 'string' && s.access_token.length
+        && typeof s.refresh_token === 'string' && s.refresh_token.length
+        && Number.isFinite(Number(s.expires_in)) && Number(s.expires_in)>0,
         '不是授权的管理员账号','AUTH_REQUIRED');
+    }
+    function accept(s) {
+      assert(verifiedUid,'请重新登录管理员账号','AUTH_REQUIRED');
+      validateSession(s,verifiedUid);
       token = s.access_token; refresh = s.refresh_token; expires = Date.now() + Number(s.expires_in)*1000;
       return s.user;
     }
@@ -77,11 +88,20 @@
           '请输入管理员邮箱和密码','AUTH_REQUIRED');
         const s = await raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:account,password}});
         assert(g===generation,'登录状态已改变','AUTH_REQUIRED');
+        validateSession(s,serverAuthorization?null:config.adminUid);
+        if(serverAuthorization){
+          const params=new URLSearchParams({select:'_id',_id:'eq.'+ID,key:'eq.'+KEY,owner_id:'eq.'+s.user.id,limit:'1'});
+          const rows=await raw('/rest/v1/'+TABLE+'?'+params,{token:s.access_token});
+          assert(g===generation,'登录状态已改变','AUTH_REQUIRED');
+          assert(Array.isArray(rows)&&rows.length===1&&rows[0]._id===ID,
+            '此账号无管理员权限，或云端数据尚未恢复。请联系维护人员。','AUTH_REQUIRED');
+        }
+        verifiedUid=s.user.id;
         const user = accept(s); return {user:{...user,uid:user.id}};
       },
       async getUserInfo() {
         const u = await request('/auth/v1/user');
-        if (!u || u.id!==config.adminUid) { clear(); throw error('管理员身份不匹配','AUTH_REQUIRED'); }
+        if (!u || !verifiedUid || u.id!==verifiedUid) { clear(); throw error('管理员身份不匹配','AUTH_REQUIRED'); }
         return {...u,uid:u.id};
       },
       async signOut() {

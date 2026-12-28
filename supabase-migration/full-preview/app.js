@@ -31,10 +31,12 @@ function _exportKey(key){return crypto.subtle.exportKey('jwk',key).then(function
 function _importKey(jwkStr){return crypto.subtle.importKey('jwk',JSON.parse(jwkStr),{name:'AES-GCM'},false,['encrypt','decrypt']);}
 /* ── 云同步运行时（Supabase，密码加密）───────────────────── */
 function _cloudLogin(){
-  if(!CLOUD.adminUid)return Promise.reject(new Error('尚未配置 Supabase 管理员用户 ID，请勿发布此版本。'));
+  if(!CLOUD_ENABLED)return Promise.reject(new Error('尚未配置 Supabase 连接。'));
   return _cloudApp.auth().getUserInfo().then(function(user){
     var uid=user&&(user.uid||user.sub||user.id);
-    if(String(uid||'')!==String(CLOUD.adminUid))throw new Error('请先登录学院管理员账号。');
+    if(!uid||(_supabaseConfig.serverAuthorization!==true&&String(uid)!==String(CLOUD.adminUid)))throw new Error('请先登录学院管理员账号。');
+    // The adapter has already verified the authenticated account and its RLS access.
+    if(_supabaseConfig.serverAuthorization===true)CLOUD.adminUid=String(uid);
     return user;
   });
 }
@@ -178,7 +180,7 @@ async function _tryAutoLogin(){
 }
 async function tryLogin(){
   if(_adminLoginBusy)return;
-  if(!CLOUD.adminUid){setLoginErr('尚未配置管理员 ID。');return;}
+  if(!CLOUD_ENABLED){setLoginErr('尚未配置管理员连接。');return;}
   var username=document.getElementById('loginUsername').value.trim();
   var password=document.getElementById('loginAccountPwd').value;
   if(!username||!password){setLoginErr('请输入管理员账号和密码。');return;}
@@ -191,8 +193,8 @@ async function tryLogin(){
     await _cloudLogin();
     var rec=await _cloudGet();
     if(!rec||rec.key!=='main_admin_account_v2'){
-      document.getElementById('recoverySection').open=true;
-      setLoginErr('管理员账号验证成功，但尚未发现新版共享数据。历史数据恢复仅需由维护管理员完成一次，其他电脑无需重复上传。');return;
+      if(_supabaseConfig.allowRestore===true)document.getElementById('recoverySection').open=true;
+      setLoginErr('尚未发现共享数据。请联系维护人员，不要重复上传备份。');return;
     }
     var key=await _deriveKey(password,rec.salt,true),plain;
     try{plain=await _decrypt(key,rec.iv,rec.data);}catch(e){
