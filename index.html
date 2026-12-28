@@ -146,16 +146,18 @@
 <div class="login-bg" id="loginBg">
   <div class="login-box" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
     <div class="login-title" id="adminLoginTitle">学院党员积分管理</div>
-    <div class="login-sub">学院内部管理员登录 · 多设备共享数据</div><p class="login-session-note" style="font-size:12px;color:#897a68;margin-bottom:14px;line-height:1.7">本窗口登录后刷新可自动恢复，最长保留 8 小时；主动退出会清除登录状态。公用电脑用完请点击“退出登录”。</p>
-    <label for="loginUsername">管理员账号</label>
-    <input type="text" id="loginUsername" class="login-input" value="administrator" autocomplete="username">
+    <div class="login-sub">学院内部管理员登录 · Supabase 云端同步</div><p class="login-session-note" style="font-size:12px;color:#897a68;margin-bottom:14px;line-height:1.7">刷新后需要重新登录。云端保存失败时，请先导出完整备份再刷新或退出。公用电脑用完请退出登录。</p>
+    <label for="loginUsername">管理员邮箱</label>
+    <input type="email" id="loginUsername" class="login-input" value="" autocomplete="username">
     <label for="loginAccountPwd">管理员登录密码</label>
-    <input type="password" id="loginAccountPwd" class="login-input" autocomplete="current-password" placeholder="输入旧环境管理员密码">
+    <input type="password" id="loginAccountPwd" class="login-input" autocomplete="current-password" placeholder="输入 Supabase 管理员密码">
     <input type="hidden" id="loginPwd" value="">
     <button type="button" class="btn btn-p" id="btnLogin" style="width:100%;margin-top:12px">登录</button>
-    <details id="recoverySection" style="margin-top:14px;text-align:left">
+    <button type="button" class="btn" id="previewCheck" style="width:100%;margin-top:10px">验证连接（不写入资料）</button>
+    <p id="previewCheckResult" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;color:#536b59;margin:8px 0"></p>
+    <details hidden id="recoverySection" style="margin-top:14px;text-align:left">
       <summary>管理员恢复历史数据（非常规登录步骤）</summary>
-      <p>仅用于维护管理员恢复遗忘密码的旧数据，整个系统只需恢复一次。其他电脑直接登录，不需要上传备份。</p>
+      <p>首次迁移时使用完整 JSON 备份创建云端记录，仅需恢复一次。已有记录时请直接登录。请保管备份和管理员密码。</p>
       <label for="recoveryFile">选择完整 JSON 备份</label>
       <input id="recoveryFile" type="file" accept=".json,application/json">
       <button id="btnRecover" type="button" class="btn btn-p" onclick="recoverFromBackup()">验证管理员并从备份恢复</button>
@@ -166,7 +168,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="status hide" aria-hidden="true"><span id="statusBar">系统就绪 v10</span></div>
 <dialog id="adminManualDialog" class="manual-dialog" aria-labelledby="manualDialogTitle"><header class="manual-dialog-header"><div><span>使用帮助</span><h2 id="manualDialogTitle">管理员操作手册</h2></div><div class="manual-header-actions"><a class="btn" href="https://my.feishu.cn/wiki/MRu5wR9DWizjAmkHzUCceWjJnpd" target="_blank" rel="noopener noreferrer">飞书旧版参考 ↗</a><button type="button" id="manualDialogClose" class="btn" aria-label="关闭操作手册" title="关闭操作手册">×</button></div></header><div class="manual-dialog-body"><nav class="manual-toc" aria-label="操作手册目录"><button type="button" data-manual-target="manualIntro">01 快速上手</button><button type="button" data-manual-target="manualChapter1">02 登录与保存</button><button type="button" data-manual-target="manualChapter2">03 导入新同学和补充旧资料</button><button type="button" data-manual-target="manualAiImport">04 AI分析与核对</button><button type="button" data-manual-target="manualChapter3">05 查看积分和人工审核</button><button type="button" data-manual-target="manualChapter4">06 名单汇总与定稿</button><button type="button" data-manual-target="manualChapter5">07 回收站与备份</button><button type="button" data-manual-target="manualResponsive">08 手机与窗口适配</button><button type="button" data-manual-target="manualChapter6">09 常见问题和交接检查</button></nav><article id="manualDialogArticle" tabindex="0" aria-label="操作手册正文"><div id="manualIntro" class="manual-chapter"><h2>快速上手</h2></div>
-<p>国际交流学院 · 更新日期：2026年11月6日 · 适用于当前正式网站</p>
+<p>国际交流学院 · 更新日期：2026年12月28日 · 适用于当前正式网站</p>
 <p>工作顺序：上传资料 → 核对分类与重复材料 → 确认导入 → 勾选发展名单 → 核对实时汇总 → 定稿并导出。积分认定以学院现行办法和佐证材料为准。</p>
 <h3>第一次使用</h3>
 <p class="manual-step"><strong>1.</strong><span>使用正式网址登录，其他电脑无需恢复旧备份；127.0.0.1 是本机测试地址，不能发给其他电脑使用。</span></p>
@@ -175,11 +177,11 @@
 <p class="manual-step"><strong>4.</strong><span>需要固定本批结果时点击“定稿，冻结本批分数”，确认顶部“已保存到云端”后再导出和交接。</span></p>
 <h2 id="manualChapter1" class="manual-chapter">登录与保存</h2>
 <h3>登录和多人使用</h3>
-<p>使用管理员账号和密码登录。刷新同一窗口时系统会尝试恢复会话；会话失效时重新登录即可，不要因此恢复旧备份。公用电脑使用后在顶部“更多”中退出登录。</p>
+<p>使用管理员邮箱和密码登录。刷新后请重新登录，不要因此恢复旧备份。公用电脑使用后在顶部“更多”中退出登录。</p>
 <p>共享的是云端已保存的数据。另一网页需刷新或读取最新版才会看到变化；若两边都有未同步修改，先处理保存或备份。遇到冲突时先保留本机修改、读取云端最新版，再核对补回，不要用整份旧备份直接覆盖最新数据。</p>
 <h3>区分三种保存</h3>
 <div class="manual-table-wrap"><table><thead><tr><th>操作</th><th>含义</th></tr></thead><tbody><tr><td>日常自动保存／顶部“保存”</td><td>同步已提交的人员、积分、名单等工作数据；以顶部云端状态为准。</td></tr><tr><td>AI 核对草稿</td><td>暂存在当前浏览器，尚未写入成员积分；不是云端共享数据。</td></tr><tr><td>“定稿，冻结本批分数”</td><td>固定当前名单和当时分数，后续补材料不改写该定稿结果。</td></tr></tbody></table></div>
-<div class="manual-table-wrap"><table><thead><tr><th>顶部状态</th><th>应怎样操作</th></tr></thead><tbody><tr><td>等待保存／正在保存</td><td>等待完成，先不要关闭或刷新。</td></tr><tr><td>已保存到云端</td><td>当前提交的修改已同步；另一窗口刷新后查看。</td></tr><tr><td>未登录／仅保存在本机</td><td>不能视为已经共享，先确认登录和网络。</td></tr><tr><td>保存失败／冲突</td><td>保留页面与修改，按提示备份、检查网络或读取最新版后处理。</td></tr></tbody></table></div>
+<div class="manual-table-wrap"><table><thead><tr><th>顶部状态</th><th>应怎样操作</th></tr></thead><tbody><tr><td>等待保存／正在保存</td><td>等待完成，先不要关闭或刷新。</td></tr><tr><td>已保存到云端</td><td>当前提交的修改已同步；另一窗口刷新后查看。</td></tr><tr><td>未登录／未保存至云端</td><td>不能视为已经共享，先确认登录和网络。</td></tr><tr><td>保存失败／冲突</td><td>保留页面与修改，按提示备份、检查网络或读取最新版后处理。</td></tr></tbody></table></div>
 <h2 id="manualChapter2" class="manual-chapter">导入新同学和补充旧资料</h2>
 <h3>收集表填写要求</h3>
 <p>在“资料导入”下载当前模板，一名成员一行，删除或替换示例。尽量填写准确学号，保持姓名、班级一致。材料自各自确定为入党积极分子之日起持续累计，不按发展名单年度清零。</p>
@@ -288,14 +290,15 @@
 <dialog id="materialReviewDialog" class="material-wizard" aria-labelledby="materialReviewTitle"><header><h2 id="materialReviewTitle">逐项核对相似材料</h2><button class="btn" id="materialReviewClose" type="button">返回导入预览</button></header><div id="materialReviewBody"></div></dialog>
 <div id="exportDetailConfirm" class="list-delete-popover" popover="auto" role="alertdialog" aria-label="确认导出个人明细"></div>
 <div id="listDeleteConfirm" class="list-delete-popover" popover="auto" role="alertdialog" aria-label="确认删除发展名单"></div>
-<script src="cloudbase.full.js"></script>
+<script src="supabase-migration/candidate/provider-adapter.js?v=20261228-1"></script>
+<script src="supabase-migration/production-config.js?v=20261228-1"></script>
 <script src="batch-core.js?v=ai-review-28"></script>
 <script src="development-lists.js?v=unified-recycle-43"></script>
 <script src="admin-core.js?v=development-lists-20"></script>
 <script src="cloud-sync.js?v=compressed-save-45"></script>
 <script src="ai-import-core.js?v=context-v3"></script>
 <script src="ai-import-plan.js?v=optional-split-40"></script>
-<script src="app.js?v=annotation-34"></script>
+<script src="supabase-migration/full-preview/app.js?v=20261228-1"></script>
 <script src="ai-import-classification.js?v=annotation-39"></script>
 <script src="batches.js?v=template-export-47"></script>
 <section id="workspaceRecycle" class="hide"></section><section id="workspaceAudit" class="hide"></section>
@@ -311,8 +314,10 @@ document.addEventListener('click',function(e){if(!e.target.closest('.topbar-more
 </script>
 <script src="ai-import-samples.js?v=context-v3"></script>
 <script src="ai-import-drafts.js?v=draft-split-35"></script>
-<script src="ai-import.js?v=optional-split-40"></script>
+<script src="supabase-migration/full-preview/ai-import.js?v=20261228-1"></script>
 <script src="responsive-ui.js?v=responsive-41"></script>
 <script src="manual-score.js?v=44"></script>
+<script src="supabase-migration/full-preview/check.js?v=20261225-1"></script>
 </body>
 </html>
+
